@@ -1,7 +1,17 @@
 name: Render video
 
 on:
-  # Run manually from the "Actions" tab -> "Render video" -> "Run workflow"
+  # Renders the full video automatically every time you push to main
+  push:
+    branches: [main, master]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "remotion.config.ts"
+      - ".github/workflows/render-video.yml"
+  # Or run manually from the "Actions" tab -> "Render video" -> "Run workflow"
   workflow_dispatch:
     inputs:
       composition:
@@ -22,14 +32,18 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
+    env:
+      # On a push there are no inputs, so fall back to the full video
+      COMPOSITION: ${{ inputs.composition || 'MyComp' }}
+      FILENAME: ${{ inputs.filename || 'Ep01' }}
 
     steps:
       - name: Check out code and images
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -54,20 +68,31 @@ jobs:
           test -f public/voiceover.wav || (echo "public/voiceover.wav is missing" && exit 1)
           echo "Images found: $(ls public/images/*.jpg | wc -l)"
 
-      - name: Render ${{ inputs.composition }}
+      - name: Render ${{ env.COMPOSITION }}
         run: |
-          npx remotion render ${{ inputs.composition }} "out/${{ inputs.filename }}.mp4" \
+          set -o pipefail
+          mkdir -p out
+          npx remotion render "$COMPOSITION" "out/$FILENAME.mp4" \
             --codec=h264 \
             --crf=18 \
             --audio-bitrate=192k \
-            --concurrency=100% \
-            --timeout=120000 \
-            --log=info
+            --concurrency=2 \
+            --timeout=300000 \
+            --log=verbose 2>&1 | tee out/render-log.txt
 
       - name: Upload video
-        uses: actions/upload-artifact@v4
+        if: success()
+        uses: actions/upload-artifact@v5
         with:
-          name: ${{ inputs.filename }}
-          path: out/${{ inputs.filename }}.mp4
+          name: ${{ env.FILENAME }}
+          path: out/${{ env.FILENAME }}.mp4
           retention-days: 14
           compression-level: 0
+
+      - name: Upload render log (always, to see errors)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: render-log
+          path: out/render-log.txt
+          retention-days: 14
