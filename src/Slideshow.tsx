@@ -324,7 +324,14 @@ const Captions: React.FC<{ variant: Variant }> = ({ variant }) => {
   }
 
   // calm
-  const fade = interpolate(local, [0, 10, cap.to - cap.from - 6, cap.to - cap.from], [0, 1, 1, 0], clamp);
+  // Fade lengths shrink for very short lines so the input range stays increasing.
+  const len = cap.to - cap.from;
+  const fadeIn = Math.max(1, Math.min(10, Math.floor(len / 3)));
+  const fadeOut = Math.max(1, Math.min(6, Math.floor(len / 3)));
+  const fade =
+    len >= 3
+      ? interpolate(local, [0, fadeIn, len - fadeOut, len], [0, 1, 1, 0], clamp)
+      : 1;
   return (
     <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 70 }}>
       <div
