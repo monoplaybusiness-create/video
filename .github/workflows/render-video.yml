@@ -1,0 +1,73 @@
+name: Render video
+
+on:
+  # Run manually from the "Actions" tab -> "Render video" -> "Run workflow"
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Composition to render (MyComp = full video, or Sample1-Calm / Sample2-Energetic / Sample3-Storybook)"
+        required: true
+        default: "MyComp"
+        type: choice
+        options:
+          - MyComp
+          - Sample1-Calm
+          - Sample2-Energetic
+          - Sample3-Storybook
+      filename:
+        description: "Output file name (without .mp4)"
+        required: true
+        default: "Ep01"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+
+    steps:
+      - name: Check out code and images
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install system libraries for headless Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libgbm-dev \
+            libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 \
+            libpango-1.0-0 libcairo2 libcups2 fonts-dejavu-core fonts-liberation
+          sudo apt-get install -y --no-install-recommends libasound2t64 || sudo apt-get install -y --no-install-recommends libasound2
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Download Remotion's headless browser
+        run: npx remotion browser ensure
+
+      - name: Check that all images and the voiceover are present
+        run: |
+          test -f public/voiceover.wav || (echo "public/voiceover.wav is missing" && exit 1)
+          echo "Images found: $(ls public/images/*.jpg | wc -l)"
+
+      - name: Render ${{ inputs.composition }}
+        run: |
+          npx remotion render ${{ inputs.composition }} "out/${{ inputs.filename }}.mp4" \
+            --codec=h264 \
+            --crf=18 \
+            --audio-bitrate=192k \
+            --concurrency=100% \
+            --timeout=120000 \
+            --log=info
+
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.filename }}
+          path: out/${{ inputs.filename }}.mp4
+          retention-days: 14
+          compression-level: 0

@@ -1,25 +1,52 @@
-import { CalculateMetadataFunction, Composition } from "remotion";
+import { Composition, Folder } from "remotion";
+import { Slideshow, SlideshowProps } from "./Slideshow";
+import { FPS, TOTAL_FRAMES } from "./timeline";
 
-type Props = {};
-
-const calculateMetadata: CalculateMetadataFunction<Props> = () => {
-  return {};
-};
+const SAMPLE_FRAMES = 15 * FPS; // 15-second style samples
 
 export const MyComposition = () => {
   return (
-    <Composition
-      id="MyComp"
-      component={MyComponent}
-      durationInFrames={60}
-      fps={30}
-      width={1280}
-      height={720}
-      calculateMetadata={calculateMetadata}
-    />
-  );
-};
+    <>
+      <Folder name="Style-Samples">
+        <Composition
+          id="Sample1-Calm"
+          component={Slideshow}
+          durationInFrames={SAMPLE_FRAMES}
+          fps={FPS}
+          width={1920}
+          height={1080}
+          defaultProps={{ variant: "calm", showCaptions: false } as SlideshowProps}
+        />
+        <Composition
+          id="Sample2-Energetic"
+          component={Slideshow}
+          durationInFrames={SAMPLE_FRAMES}
+          fps={FPS}
+          width={1920}
+          height={1080}
+          defaultProps={{ variant: "energetic", showCaptions: true } as SlideshowProps}
+        />
+        <Composition
+          id="Sample3-Storybook"
+          component={Slideshow}
+          durationInFrames={SAMPLE_FRAMES}
+          fps={FPS}
+          width={1920}
+          height={1080}
+          defaultProps={{ variant: "storybook", showCaptions: true } as SlideshowProps}
+        />
+      </Folder>
 
-export const MyComponent: React.FC<Props> = () => {
-  return null;
+      {/* Full video: approved Calm style with simple subtitles. */}
+      <Composition
+        id="MyComp"
+        component={Slideshow}
+        durationInFrames={TOTAL_FRAMES}
+        fps={FPS}
+        width={1920}
+        height={1080}
+        defaultProps={{ variant: "calm", showCaptions: true } as SlideshowProps}
+      />
+    </>
+  );
 };

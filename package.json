@@ -26,7 +26,8 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "render:samples": "remotion render Sample1-Calm out/Sample1-Calm.mp4 && remotion render Sample2-Energetic out/Sample2-Energetic.mp4 && remotion render Sample3-Storybook out/Sample3-Storybook.mp4"
   },
   "allowScripts": {
     "esbuild": false
